@@ -84,4 +84,17 @@ class GameActionController extends Controller
             'rematch_game_code' => $rematchGame?->code,
         ]);
     }
+
+    public function declineRematch(Request $request, Game $game): JsonResponse
+    {
+        $identity = $this->identityService->resolve($request);
+
+        try {
+            $updated = $this->engine->declineRematch($game, $identity);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json($this->presenter->present($updated, $identity));
+    }
 }

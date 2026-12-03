@@ -117,6 +117,7 @@ export interface PlayerSummary {
     is_ai: boolean;
     is_ready: boolean;
     rematch_requested: boolean;
+    rematch_declined: boolean;
     planes_alive: number;
     planes_total: number;
 }
@@ -160,6 +161,7 @@ export interface GameStatePayload {
         ammo: Record<MissileTypeValue, number | null>;
         emp_jammed: boolean;
         rematch_requested: boolean;
+        rematch_declined: boolean;
     };
     players: PlayerSummary[];
     my_planes: PlaneState[];

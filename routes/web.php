@@ -24,6 +24,8 @@ Route::middleware([EnsurePlayerIdentity::class])->group(function (): void {
     Route::post('/games/{game}/fire', [GameActionController::class, 'fire'])->name('games.fire');
     Route::post('/games/{game}/forfeit', [GameActionController::class, 'forfeit'])->name('games.forfeit');
     Route::post('/games/{game}/rematch', [GameActionController::class, 'rematch'])->name('games.rematch');
+    Route::post('/games/{game}/rematch/decline', [GameActionController::class, 'declineRematch'])
+        ->name('games.rematch.decline');
     Route::post('/games/{game}/messages', [GameChatController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('games.messages.store');

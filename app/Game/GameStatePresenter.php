@@ -162,6 +162,7 @@ class GameStatePresenter
                 'ammo' => ($myPlayer !== null ? $myPlayer->ammo : null) ?? $game->mode->startingAmmo(),
                 'emp_jammed' => $myPlayer !== null && $myPlayer->isEmpJammed($game->turn_number + 1),
                 'rematch_requested' => $myPlayer !== null ? $myPlayer->rematch_requested : false,
+                'rematch_declined' => $myPlayer !== null ? $myPlayer->rematch_declined : false,
             ],
             'players' => $game->players->map(static fn (GamePlayer $player): array => [
                 'slot' => $player->slot,
@@ -169,6 +170,7 @@ class GameStatePresenter
                 'is_ai' => $player->is_ai,
                 'is_ready' => $player->is_ready,
                 'rematch_requested' => $player->rematch_requested,
+                'rematch_declined' => $player->rematch_declined,
                 'planes_alive' => $player->planes->where('is_destroyed', false)->count(),
                 'planes_total' => $player->planes->count(),
             ])->values()->all(),

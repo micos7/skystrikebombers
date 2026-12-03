@@ -10,6 +10,7 @@ use App\Events\Game\FleetReadyUpdated;
 use App\Events\Game\GameFinished;
 use App\Events\Game\PlayerJoined;
 use App\Events\Game\RematchCreated;
+use App\Events\Game\RematchDeclined;
 use App\Events\Game\RematchRequested;
 use App\Events\Game\ShotFired;
 use App\Models\Game;
@@ -302,6 +303,9 @@ class GameEngine
                 throw new InvalidArgumentException('You are not a participant in this mission.');
             }
 
+            $locked->players()
+                ->where('rematch_declined', true)
+                ->update(['rematch_declined' => false]);
             $player->update(['rematch_requested' => true]);
 
             $opponent = $locked->players->first(
@@ -366,6 +370,53 @@ class GameEngine
         }
 
         return $newGame;
+    }
+
+    public function declineRematch(Game $game, PlayerIdentity $actor): Game
+    {
+        $updated = DB::transaction(function () use ($game, $actor): Game {
+            /** @var Game $locked */
+            $locked = Game::query()->with('players')->lockForUpdate()->findOrFail($game->getKey());
+
+            if ($locked->status !== GameStatus::Finished) {
+                throw new InvalidArgumentException('Rematch is only available after the mission ends.');
+            }
+
+            if ($locked->rematch_game_id !== null) {
+                throw new InvalidArgumentException('A rematch has already been accepted.');
+            }
+
+            $player = $locked->players->first(
+                static fn (GamePlayer $item): bool => $actor->matchesGamePlayer($item)
+            );
+
+            if ($player === null) {
+                throw new InvalidArgumentException('You are not a participant in this mission.');
+            }
+
+            $opponent = $locked->players->first(
+                static fn (GamePlayer $item): bool => $item->slot !== $player->slot
+            );
+
+            if ($opponent === null || ! $opponent->rematch_requested) {
+                throw new InvalidArgumentException('There is no rematch request to decline.');
+            }
+
+            $opponent->update(['rematch_requested' => false]);
+            $player->update(['rematch_declined' => true]);
+
+            return $locked->fresh(['players']);
+        });
+
+        $declinedPlayer = $updated->players->first(
+            static fn (GamePlayer $item): bool => $actor->matchesGamePlayer($item)
+        );
+
+        if ($declinedPlayer !== null) {
+            $this->broadcaster->dispatch(new RematchDeclined($updated, $declinedPlayer));
+        }
+
+        return $updated;
     }
 
     /**

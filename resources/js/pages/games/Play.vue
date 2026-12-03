@@ -24,6 +24,7 @@ import {
     forfeit,
     placeFleet,
     rematch,
+    declineRematch,
 } from '@/actions/App/Http/Controllers/Game/GameActionController';
 import { store as sendChatMessage } from '@/actions/App/Http/Controllers/Game/GameChatController';
 import {
@@ -487,6 +488,26 @@ async function handleRematch(): Promise<void> {
     }
 }
 
+async function handleDeclineRematch(): Promise<void> {
+    if (isBusy.value) {
+        return;
+    }
+
+    isBusy.value = true;
+    errorBanner.value = null;
+
+    try {
+        game.value = await apiPost<GameStatePayload>(
+            declineRematch.url(game.value.code),
+        );
+    } catch (e) {
+        errorBanner.value =
+            e instanceof Error ? e.message : 'Unable to decline rematch.';
+    } finally {
+        isBusy.value = false;
+    }
+}
+
 async function handleSendMessage(
     body: string,
     isEmote: boolean,
@@ -645,6 +666,9 @@ onMounted(() => {
             })
             .listen('.RematchRequested', () => {
                 soundFx.place();
+                void refreshState();
+            })
+            .listen('.RematchDeclined', () => {
                 void refreshState();
             })
             .listen('.RematchCreated', (payload: { new_game_code: string }) => {
@@ -1055,8 +1079,22 @@ onBeforeUnmount(() => {
                                     ? 'Waiting for Opponent...'
                                     : opponent?.rematch_requested
                                       ? `Accept Rematch (${opponent.callsign} Ready!)`
-                                      : 'Request Rematch'
+                                      : opponent?.rematch_declined
+                                        ? 'Declined — Request Again'
+                                        : 'Request Rematch'
                             }}
+                        </button>
+                        <button
+                            v-if="
+                                opponent?.rematch_requested &&
+                                !game.viewer.rematch_requested
+                            "
+                            type="button"
+                            :disabled="isBusy"
+                            class="rounded-xl border border-slate-600 px-4 py-2.5 font-mono text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:border-rose-400 hover:text-rose-300 disabled:opacity-50"
+                            @click="handleDeclineRematch"
+                        >
+                            Decline
                         </button>
                     </div>
                 </div>

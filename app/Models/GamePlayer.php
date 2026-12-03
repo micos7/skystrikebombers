@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<string, int|null>|null $ammo
  * @property int|null $emp_jammed_until_turn
  * @property bool $rematch_requested
+ * @property bool $rematch_declined
  * @property CarbonInterface|null $last_active_at
  */
 class GamePlayer extends Model
@@ -41,6 +42,7 @@ class GamePlayer extends Model
         'ammo',
         'emp_jammed_until_turn',
         'rematch_requested',
+        'rematch_declined',
         'last_active_at',
     ];
 
@@ -56,6 +58,7 @@ class GamePlayer extends Model
             'ammo' => 'array',
             'emp_jammed_until_turn' => 'integer',
             'rematch_requested' => 'boolean',
+            'rematch_declined' => 'boolean',
             'last_active_at' => 'datetime',
         ];
     }

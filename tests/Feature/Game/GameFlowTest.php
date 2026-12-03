@@ -8,6 +8,7 @@ use App\Events\Game\FleetReadyUpdated;
 use App\Events\Game\GameFinished;
 use App\Events\Game\PlayerJoined;
 use App\Events\Game\RematchCreated;
+use App\Events\Game\RematchDeclined;
 use App\Events\Game\ShotFired;
 use App\Game\GameEngine;
 use App\Game\GameStatePresenter;
@@ -35,6 +36,7 @@ it('runs a full 2-player guest PvP match with invite link, fog-of-war security, 
         ShotFired::class,
         GameFinished::class,
         RematchCreated::class,
+        RematchDeclined::class,
     ]);
 
     $engine = app(GameEngine::class);
@@ -96,8 +98,17 @@ it('runs a full 2-player guest PvP match with invite link, fog-of-war security, 
     $finishedState = $presenter->present($started, $p1);
     expect($finishedState['enemy_revealed_planes'])->toHaveCount(3);
 
-    // Rematch flow
+    // Rematch flow, including a refusal and a later new request
     expect($engine->requestRematch($started, $p1))->toBeNull();
+    $declined = $engine->declineRematch($started, $p2);
+    $declinedState = $presenter->present($declined, $p1);
+
+    expect($declinedState['players'][1]['rematch_requested'])->toBeFalse();
+    expect($declinedState['players'][1]['rematch_declined'])->toBeTrue();
+    Event::assertDispatched(RematchDeclined::class);
+
+    expect($engine->requestRematch($started, $p1))->toBeNull();
+    expect($started->fresh()->players->firstWhere('slot', 2)->rematch_declined)->toBeFalse();
     $rematch = $engine->requestRematch($started, $p2);
 
     expect($rematch)->toBeInstanceOf(Game::class);
