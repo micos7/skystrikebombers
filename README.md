@@ -2,7 +2,7 @@
 
 # ✈️ SkyStrike Bombers
 
-**Real-Time Multiplayer Tactical Airplanes & Bombers Game (_Avioane_ Evolved)**
+**Real-Time Multiplayer Tactical Airplanes & Bombers Game (Classic _Airplanes_ Evolved)**
 
 _Deploy your squadron, scan enemy airspace, and launch tactical missiles in a real-time 2-player strategy game built with Laravel 13, Vue 3, Inertia v3, PostgreSQL, and Laravel Reverb WebSockets._
 
@@ -20,9 +20,9 @@ _Deploy your squadron, scan enemy airspace, and launch tactical missiles in a re
 
 ## 🎯 About SkyStrike Bombers
 
-**SkyStrike Bombers** is an open-source, real-time online multiplayer adaptation of the classic paper-and-pencil **Airplanes (_Avioane_)** grid-guessing strategy game—upgraded with **4 distinct aircraft classes**, **5 tactical weapons**, **zero-signup guest play via shareable invite links**, **live presence over WebSockets**, and a **Hunt-and-Target AI Commander** for instant solo dogfights.
+**SkyStrike Bombers** is an open-source, real-time online multiplayer adaptation of the classic paper-and-pencil **Airplanes** grid-guessing strategy game—upgraded with **4 distinct aircraft classes**, **5 tactical weapons**, **zero-signup guest play via shareable invite links**, **live presence over WebSockets**, and a **Hunt-and-Target AI Commander** for instant solo dogfights.
 
-Just like classic _Avioane_, hitting a wing or fuselage damages the aircraft—while striking the **Cockpit (Head)** triggers an instant catastrophic kill!
+Just like the classic _Airplanes_ game, hitting a wing or fuselage damages the aircraft—while striking the **Cockpit (Head)** triggers an instant catastrophic kill!
 
 ---
 
@@ -56,7 +56,7 @@ Every aircraft can be rotated in 4 cardinal directions (`N`, `E`, `S`, `W` via `
 | Aircraft Class           |   Size   | Cockpit HP | Tactical Passive                                                                                                        |
 | :----------------------- | :------: | :--------: | :---------------------------------------------------------------------------------------------------------------------- |
 | **Interceptor**          | 6 cells  |    1 HP    | Compact delta frame; grants **+1 Radar Recon** charge                                                                   |
-| **Fighter-Bomber**       | 10 cells |    1 HP    | Iconic classic _Avioane_ cross silhouette; grants **+1 Cluster Bomb** charge                                            |
+| **Fighter-Bomber**       | 10 cells |    1 HP    | Iconic classic _Airplanes_ cross silhouette; grants **+1 Cluster Bomb** charge                                          |
 | **Stealth Bomber**       | 8 cells  |    1 HP    | **Radar Cloak** — completely invisible to enemy Radar Recon sweeps                                                      |
 | **Heavy Stratofortress** | 13 cells |  **2 HP**  | **Reinforced Armored Cockpit** — survives 1 non-EMP cockpit hit (alerts attacker `CRACKED`) + grants **+1 Carpet Bomb** |
 
@@ -79,7 +79,7 @@ Every aircraft can be rotated in 4 cardinal directions (`N`, `E`, `S`, `W` via `
 | Mode                              |  Grid   | Fleet                                        | Rules                                            |
 | :-------------------------------- | :-----: | :------------------------------------------- | :----------------------------------------------- |
 | **Tactical Squadron** _(Default)_ | `12×12` | 1 Heavy, 1 Stealth, 1 Fighter, 1 Interceptor | Full 5-weapon arsenal, configurable turn timer   |
-| **Classic Avioane**               | `10×10` | 3× Classic Fighter-Bombers                   | Pure nostalgia — Standard SAM missiles only      |
+| **Classic Airplanes**             | `10×10` | 3× Classic Fighter-Bombers                   | Pure nostalgia — Standard SAM missiles only      |
 | **Blitz Dogfight**                | `10×10` | 1 Fighter, 1 Stealth, 1 Interceptor          | Fast 25s turn timer + Bonus Turn on Cockpit Kill |
 
 ---

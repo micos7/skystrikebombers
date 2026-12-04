@@ -11,7 +11,7 @@ enum GameMode: string
     public function label(): string
     {
         return match ($this) {
-            self::Classic => 'Classic Avioane',
+            self::Classic => 'Classic Airplanes',
             self::Tactical => 'Tactical Squadron',
             self::Blitz => 'Blitz Dogfight',
         };

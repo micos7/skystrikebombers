@@ -36,7 +36,7 @@ enum PlaneType: string
     {
         return match ($this) {
             self::Interceptor => 'Compact 6-cell delta frame. Grants +1 Radar Recon charge.',
-            self::Fighter => 'Iconic 10-cell Avioane cross frame. Grants +1 Cluster Bomb charge.',
+            self::Fighter => 'Iconic 10-cell Airplanes cross frame. Grants +1 Cluster Bomb charge.',
             self::Stealth => '8-cell flying wing. Radar Cloak hides it from enemy Radar Recon sweeps.',
             self::Heavy => '13-cell fortress. Reinforced Cockpit (2 HP) survives 1 non-EMP cockpit hit.',
         };
