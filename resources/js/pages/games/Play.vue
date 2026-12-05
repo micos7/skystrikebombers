@@ -20,11 +20,12 @@ import {
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
+    declineRematch,
     fire,
     forfeit,
     placeFleet,
     rematch,
-    declineRematch,
+    resolveTimeout,
 } from '@/actions/App/Http/Controllers/Game/GameActionController';
 import { store as sendChatMessage } from '@/actions/App/Http/Controllers/Game/GameChatController';
 import {
@@ -61,6 +62,8 @@ const props = defineProps<{
 
 const game = ref<GameStatePayload>(props.initialGame);
 const errorBanner = ref<string | null>(null);
+const turnNotice = ref<string | null>(null);
+const isResolvingTimeout = ref(false);
 const copiedInvite = ref(false);
 const muted = ref(isSoundMuted());
 const isBusy = ref(false);
@@ -82,6 +85,8 @@ const turnCountdown = ref<number | null>(
 
 let countdownInterval: ReturnType<typeof setInterval> | null = null;
 let fallbackPollInterval: ReturnType<typeof setInterval> | null = null;
+let turnNoticeTimeout: ReturnType<typeof setTimeout> | null = null;
+let lastTimeoutAttemptAt = 0;
 
 function readCsrfToken(): string {
     const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
@@ -131,6 +136,45 @@ async function refreshState(): Promise<void> {
         }
     } catch {
         // Ignore transient network errors
+    }
+}
+
+function showTurnNotice(message: string): void {
+    turnNotice.value = message;
+
+    if (turnNoticeTimeout) {
+        clearTimeout(turnNoticeTimeout);
+    }
+
+    turnNoticeTimeout = setTimeout(() => {
+        turnNotice.value = null;
+    }, 6000);
+}
+
+async function requestTurnResolution(): Promise<void> {
+    const now = Date.now();
+
+    if (
+        isResolvingTimeout.value ||
+        now - lastTimeoutAttemptAt < 2000 ||
+        !game.value.viewer.is_participant
+    ) {
+        return;
+    }
+
+    lastTimeoutAttemptAt = now;
+    isResolvingTimeout.value = true;
+
+    try {
+        const updated = await apiPost<GameStatePayload>(
+            resolveTimeout.url(game.value.code),
+        );
+        game.value = updated;
+        turnCountdown.value = updated.turn_seconds_remaining;
+    } catch {
+        // The scheduled sweep will resolve the turn if this request fails.
+    } finally {
+        isResolvingTimeout.value = false;
     }
 }
 
@@ -600,14 +644,27 @@ onMounted(() => {
     window.addEventListener('keydown', onKeyDown);
 
     countdownInterval = setInterval(() => {
-        if (
-            game.value.status === 'playing' &&
-            turnCountdown.value !== null &&
-            turnCountdown.value > 0
-        ) {
-            turnCountdown.value--;
+        if (game.value.status !== 'playing' || turnCountdown.value === null) {
+            return;
         }
+
+        if (turnCountdown.value > 0) {
+            turnCountdown.value--;
+
+            return;
+        }
+
+        void requestTurnResolution();
     }, 1000);
+
+    if (
+        game.value.status === 'playing' &&
+        game.value.viewer.is_participant &&
+        turnCountdown.value !== null &&
+        turnCountdown.value <= 0
+    ) {
+        void requestTurnResolution();
+    }
 
     const echo = getEcho();
 
@@ -652,6 +709,27 @@ onMounted(() => {
                         soundFx.hit();
                     }
 
+                    void refreshState();
+                },
+            )
+            .listen(
+                '.TurnTimedOut',
+                (payload: {
+                    timed_out_slot?: number;
+                    timed_out_callsign?: string;
+                    forfeited?: boolean;
+                }) => {
+                    const isMe =
+                        payload.timed_out_slot === game.value.viewer.slot;
+                    const callsign = isMe
+                        ? 'You'
+                        : (payload.timed_out_callsign ?? 'A pilot');
+
+                    showTurnNotice(
+                        payload.forfeited
+                            ? `${callsign} missed two turns — mission forfeited.`
+                            : `${callsign} ran out of time — turn skipped.`,
+                    );
                     void refreshState();
                 },
             )
@@ -702,6 +780,10 @@ onBeforeUnmount(() => {
 
     if (fallbackPollInterval) {
         clearInterval(fallbackPollInterval);
+    }
+
+    if (turnNoticeTimeout) {
+        clearTimeout(turnNoticeTimeout);
     }
 
     const echo = getEcho();
@@ -841,6 +923,13 @@ onBeforeUnmount(() => {
                 class="mb-4 rounded-xl border border-rose-500/50 bg-rose-950/70 px-4 py-2.5 text-xs font-medium text-rose-200"
             >
                 {{ errorBanner }}
+            </div>
+
+            <div
+                v-if="turnNotice"
+                class="mb-4 rounded-xl border border-amber-400/50 bg-amber-950/60 px-4 py-2.5 text-xs font-medium text-amber-200"
+            >
+                {{ turnNotice }}
             </div>
 
             <!-- PHASE 1: WAITING FOR OPPONENT -->

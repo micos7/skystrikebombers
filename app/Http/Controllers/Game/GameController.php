@@ -74,6 +74,7 @@ class GameController extends Controller
     public function state(Request $request, Game $game): JsonResponse
     {
         $identity = $this->identityService->resolve($request);
+        $game = $this->engine->resolveExpiredTurn($game);
 
         return response()->json($this->presenter->present($game, $identity));
     }

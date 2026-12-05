@@ -56,6 +56,14 @@ class GameActionController extends Controller
         return response()->json($this->presenter->present($game->fresh(), $identity));
     }
 
+    public function resolveTimeout(Request $request, Game $game): JsonResponse
+    {
+        $identity = $this->identityService->resolve($request);
+        $updated = $this->engine->resolveExpiredTurn($game);
+
+        return response()->json($this->presenter->present($updated, $identity));
+    }
+
     public function forfeit(Request $request, Game $game): JsonResponse
     {
         $identity = $this->identityService->resolve($request);

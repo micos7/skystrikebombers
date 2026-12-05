@@ -13,6 +13,7 @@ use App\Events\Game\RematchCreated;
 use App\Events\Game\RematchDeclined;
 use App\Events\Game\RematchRequested;
 use App\Events\Game\ShotFired;
+use App\Events\Game\TurnTimedOut;
 use App\Models\Game;
 use App\Models\GamePlane;
 use App\Models\GamePlayer;
@@ -230,6 +231,102 @@ class GameEngine
         }
 
         return $shot;
+    }
+
+    /**
+     * Skip an expired turn, or forfeit the player after two consecutive timeouts.
+     */
+    public function resolveExpiredTurn(Game $game): Game
+    {
+        if (! $this->turnHasExpired($game)) {
+            return $game;
+        }
+
+        $result = DB::transaction(function () use ($game): array {
+            /** @var Game $locked */
+            $locked = Game::query()->with('players')->lockForUpdate()->findOrFail($game->getKey());
+
+            if (! $this->turnHasExpired($locked)) {
+                return ['game' => $locked, 'timedOutPlayer' => null, 'forfeited' => false];
+            }
+
+            /** @var GamePlayer|null $player */
+            $player = $locked->players->firstWhere('slot', $locked->current_turn_slot);
+
+            if ($player === null) {
+                return ['game' => $locked, 'timedOutPlayer' => null, 'forfeited' => false];
+            }
+
+            if ($player->is_ai) {
+                return ['game' => $locked, 'timedOutPlayer' => null, 'forfeited' => false];
+            }
+
+            /** @var GamePlayer|null $opponent */
+            $opponent = $locked->players->first(
+                static fn (GamePlayer $item): bool => $item->slot !== $player->slot
+            );
+
+            if ($opponent === null) {
+                return ['game' => $locked, 'timedOutPlayer' => null, 'forfeited' => false];
+            }
+
+            $player->turn_timeouts++;
+
+            if ($player->turn_timeouts >= 2) {
+                $player->save();
+
+                $locked->update([
+                    'status' => GameStatus::Finished,
+                    'winner_slot' => $opponent->slot,
+                    'finished_at' => now(),
+                ]);
+
+                $this->recordMatchOutcome($opponent, $player);
+
+                return [
+                    'game' => $locked->fresh(['players.planes']),
+                    'timedOutPlayer' => $player,
+                    'forfeited' => true,
+                ];
+            }
+
+            $player->save();
+
+            $locked->update([
+                'current_turn_slot' => $opponent->slot,
+                'turn_started_at' => now(),
+            ]);
+
+            return [
+                'game' => $locked->fresh(['players.planes']),
+                'timedOutPlayer' => $player,
+                'forfeited' => false,
+            ];
+        });
+
+        /** @var Game $updated */
+        $updated = $result['game'];
+        /** @var GamePlayer|null $timedOutPlayer */
+        $timedOutPlayer = $result['timedOutPlayer'];
+
+        if ($timedOutPlayer !== null) {
+            $this->broadcaster->dispatch(new TurnTimedOut($updated, $timedOutPlayer, $result['forfeited']));
+
+            if ($result['forfeited']) {
+                $this->broadcaster->dispatch(new GameFinished($updated));
+            }
+        }
+
+        if ($updated->status === GameStatus::Playing && $updated->is_vs_ai) {
+            $aiPlayer = $updated->players->firstWhere('is_ai', true);
+
+            if ($aiPlayer !== null && $updated->current_turn_slot === $aiPlayer->slot) {
+                $this->processAiTurns($updated, toOthers: true);
+                $updated = $updated->fresh(['players.planes']);
+            }
+        }
+
+        return $updated;
     }
 
     public function forfeit(Game $game, PlayerIdentity $actor): Game
@@ -507,6 +604,7 @@ class GameEngine
             $attacker->ammo = $ammo;
         }
 
+        $attacker->turn_timeouts = 0;
         $attacker->last_active_at = now();
         $attacker->save();
 
@@ -547,7 +645,18 @@ class GameEngine
         return $shot;
     }
 
-    private function processAiTurns(Game $game): void
+    private function turnHasExpired(Game $game): bool
+    {
+        $timerSeconds = $game->turnTimerSeconds();
+
+        return $game->status === GameStatus::Playing
+            && $timerSeconds !== null
+            && $game->current_turn_slot !== null
+            && $game->turn_started_at !== null
+            && $game->turn_started_at->addSeconds($timerSeconds)->isPast();
+    }
+
+    private function processAiTurns(Game $game, bool $toOthers = false): void
     {
         $guard = 0;
 
@@ -593,10 +702,10 @@ class GameEngine
             /** @var GameShot $aiShot */
             $aiShot = $step['shot'];
 
-            $this->broadcaster->dispatch(new ShotFired($updated, $aiShot), toOthers: false);
+            $this->broadcaster->dispatch(new ShotFired($updated, $aiShot), toOthers: $toOthers);
 
             if ($updated->status === GameStatus::Finished) {
-                $this->broadcaster->dispatch(new GameFinished($updated), toOthers: false);
+                $this->broadcaster->dispatch(new GameFinished($updated), toOthers: $toOthers);
                 break;
             }
         }

@@ -22,6 +22,9 @@ Route::middleware([EnsurePlayerIdentity::class])->group(function (): void {
     Route::post('/games/{game}/join', [GameController::class, 'join'])->name('games.join');
     Route::post('/games/{game}/fleet', [GameActionController::class, 'placeFleet'])->name('games.fleet.store');
     Route::post('/games/{game}/fire', [GameActionController::class, 'fire'])->name('games.fire');
+    Route::post('/games/{game}/timeout', [GameActionController::class, 'resolveTimeout'])
+        ->middleware('throttle:60,1')
+        ->name('games.timeout');
     Route::post('/games/{game}/forfeit', [GameActionController::class, 'forfeit'])->name('games.forfeit');
     Route::post('/games/{game}/rematch', [GameActionController::class, 'rematch'])->name('games.rematch');
     Route::post('/games/{game}/rematch/decline', [GameActionController::class, 'declineRematch'])
