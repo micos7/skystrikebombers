@@ -8,4 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('games:resolve-timeouts')->everyTenSeconds()->withoutOverlapping();
+Schedule::command('games:resolve-timeouts')->everyTenSeconds()->withoutOverlapping(5);
+Schedule::command('games:prune')->everyFiveMinutes()->withoutOverlapping(10);

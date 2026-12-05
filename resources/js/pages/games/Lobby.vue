@@ -14,6 +14,7 @@ import {
     Zap,
 } from '@lucide/vue';
 import { ref } from 'vue';
+import { cancel as cancelMission } from '@/actions/App/Http/Controllers/Game/GameActionController';
 import {
     join,
     joinByLink,
@@ -114,6 +115,18 @@ function submitJoinCode(): void {
 
 function joinPublicGame(code: string): void {
     router.post(join.url(code));
+}
+
+function cancelWaitingMission(code: string): void {
+    if (
+        !window.confirm(
+            'Cancel this mission? The invite link will stop working.',
+        )
+    ) {
+        return;
+    }
+
+    router.delete(cancelMission.url(code), { preserveScroll: true });
 }
 </script>
 
@@ -515,41 +528,56 @@ function joinPublicGame(code: string): void {
                         </div>
 
                         <div class="space-y-2">
-                            <Link
+                            <div
                                 v-for="game in myGames"
                                 :key="game.code"
-                                :href="show.url(game.code)"
-                                class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs transition hover:border-emerald-500/40"
+                                class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs transition hover:border-emerald-500/40"
                             >
-                                <div>
-                                    <div class="font-semibold text-slate-100">
-                                        vs {{ game.opponent_callsign }}
-                                    </div>
-                                    <div
-                                        class="font-mono text-[10px] text-slate-400"
-                                    >
-                                        {{ game.code }} • {{ game.mode_label }}
-                                    </div>
-                                </div>
-                                <span
-                                    class="rounded px-2 py-0.5 font-mono text-[10px] font-semibold uppercase"
-                                    :class="
-                                        game.status === 'finished'
-                                            ? game.is_winner
-                                                ? 'bg-emerald-500/20 text-emerald-300'
-                                                : 'bg-rose-500/20 text-rose-300'
-                                            : 'bg-amber-500/20 text-amber-200'
-                                    "
+                                <Link
+                                    :href="show.url(game.code)"
+                                    class="flex flex-1 items-center justify-between"
                                 >
-                                    {{
-                                        game.status === 'finished'
-                                            ? game.is_winner
-                                                ? 'Victory'
-                                                : 'Defeat'
-                                            : game.status
-                                    }}
-                                </span>
-                            </Link>
+                                    <div>
+                                        <div
+                                            class="font-semibold text-slate-100"
+                                        >
+                                            vs {{ game.opponent_callsign }}
+                                        </div>
+                                        <div
+                                            class="font-mono text-[10px] text-slate-400"
+                                        >
+                                            {{ game.code }} •
+                                            {{ game.mode_label }}
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="rounded px-2 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                                        :class="
+                                            game.status === 'finished'
+                                                ? game.is_winner
+                                                    ? 'bg-emerald-500/20 text-emerald-300'
+                                                    : 'bg-rose-500/20 text-rose-300'
+                                                : 'bg-amber-500/20 text-amber-200'
+                                        "
+                                    >
+                                        {{
+                                            game.status === 'finished'
+                                                ? game.is_winner
+                                                    ? 'Victory'
+                                                    : 'Defeat'
+                                                : game.status
+                                        }}
+                                    </span>
+                                </Link>
+                                <button
+                                    v-if="game.status === 'waiting'"
+                                    type="button"
+                                    class="shrink-0 rounded border border-rose-500/30 px-2 py-1 font-mono text-[10px] text-rose-300 transition hover:bg-rose-950/60"
+                                    @click="cancelWaitingMission(game.code)"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </section>

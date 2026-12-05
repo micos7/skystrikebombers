@@ -329,6 +329,33 @@ class GameEngine
         return $updated;
     }
 
+    public function cancelGame(Game $game, PlayerIdentity $actor): Game
+    {
+        return DB::transaction(function () use ($game, $actor): Game {
+            /** @var Game $locked */
+            $locked = Game::query()->with('players')->lockForUpdate()->findOrFail($game->getKey());
+
+            if ($locked->status !== GameStatus::Waiting) {
+                throw new InvalidArgumentException('Only missions awaiting a challenger can be cancelled.');
+            }
+
+            $player = $locked->players->first(
+                static fn (GamePlayer $item): bool => $actor->matchesGamePlayer($item)
+            );
+
+            if ($player === null) {
+                throw new InvalidArgumentException('You are not a participant in this mission.');
+            }
+
+            $locked->update([
+                'status' => GameStatus::Abandoned,
+                'finished_at' => now(),
+            ]);
+
+            return $locked->fresh(['players']);
+        });
+    }
+
     public function forfeit(Game $game, PlayerIdentity $actor): Game
     {
         $updated = DB::transaction(function () use ($game, $actor): Game {

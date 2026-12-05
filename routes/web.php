@@ -20,6 +20,7 @@ Route::middleware([EnsurePlayerIdentity::class])->group(function (): void {
     Route::get('/games/{game}', [GameController::class, 'show'])->name('games.show');
     Route::get('/games/{game}/state', [GameController::class, 'state'])->name('games.state');
     Route::post('/games/{game}/join', [GameController::class, 'join'])->name('games.join');
+    Route::delete('/games/{game}', [GameActionController::class, 'cancel'])->name('games.cancel');
     Route::post('/games/{game}/fleet', [GameActionController::class, 'placeFleet'])->name('games.fleet.store');
     Route::post('/games/{game}/fire', [GameActionController::class, 'fire'])->name('games.fire');
     Route::post('/games/{game}/timeout', [GameActionController::class, 'resolveTimeout'])

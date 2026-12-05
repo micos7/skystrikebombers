@@ -17,9 +17,11 @@ import {
     VolumeX,
     Wifi,
     WifiOff,
+    X,
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
+    cancel as cancelMission,
     declineRematch,
     fire,
     forfeit,
@@ -94,7 +96,7 @@ function readCsrfToken(): string {
     return match?.[1] ? decodeURIComponent(match[1]) : '';
 }
 
-async function apiPost<T>(url: string, payload: unknown = {}): Promise<T> {
+function writeHeaders(): Record<string, string> {
     const socketId = getEcho()?.socketId();
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -106,11 +108,31 @@ async function apiPost<T>(url: string, payload: unknown = {}): Promise<T> {
         headers['X-Socket-ID'] = socketId;
     }
 
+    return headers;
+}
+
+async function apiPost<T>(url: string, payload: unknown = {}): Promise<T> {
     const response = await fetch(url, {
         method: 'POST',
         credentials: 'same-origin',
-        headers,
+        headers: writeHeaders(),
         body: JSON.stringify(payload),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message ?? 'Action failed.');
+    }
+
+    return data as T;
+}
+
+async function apiDelete<T>(url: string): Promise<T> {
+    const response = await fetch(url, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: writeHeaders(),
     });
 
     const data = await response.json();
@@ -478,6 +500,30 @@ async function handleFireClick(x: number, y: number): Promise<void> {
     } catch (e) {
         errorBanner.value =
             e instanceof Error ? e.message : 'Unable to launch ordnance.';
+    } finally {
+        isBusy.value = false;
+    }
+}
+
+async function handleCancelMission(): Promise<void> {
+    if (
+        isBusy.value ||
+        !window.confirm(
+            'Cancel this mission? The invite link will stop working.',
+        )
+    ) {
+        return;
+    }
+
+    isBusy.value = true;
+    errorBanner.value = null;
+
+    try {
+        await apiDelete<GameStatePayload>(cancelMission.url(game.value.code));
+        router.visit(home.url());
+    } catch (e) {
+        errorBanner.value =
+            e instanceof Error ? e.message : 'Unable to cancel mission.';
     } finally {
         isBusy.value = false;
     }
@@ -973,6 +1019,16 @@ onBeforeUnmount(() => {
                     Mission Code:
                     <span class="font-bold text-white">{{ game.code }}</span>
                 </div>
+
+                <button
+                    type="button"
+                    :disabled="isBusy"
+                    class="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-1.5 font-mono text-[11px] text-rose-300 transition hover:bg-rose-900/60 disabled:opacity-40"
+                    @click="handleCancelMission"
+                >
+                    <X class="h-3.5 w-3.5" />
+                    Cancel Mission
+                </button>
             </div>
 
             <!-- PHASE 2: FLEET DEPLOYMENT -->
