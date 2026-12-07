@@ -6,6 +6,8 @@
 
 _Deploy your squadron, scan enemy airspace, and launch tactical missiles in a real-time 2-player strategy game built with Laravel 13, Vue 3, Inertia v3, PostgreSQL, and Laravel Reverb WebSockets._
 
+### 🎮 [Play SkyStrike Bombers online →](https://airplanes.algophotos.com/)
+
 [![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![Inertia v3](https://img.shields.io/badge/Inertia.js-v3-9553E9?style=for-the-badge&logo=inertia&logoColor=white)](https://inertiajs.com)
@@ -94,6 +96,8 @@ Every aircraft can be rotated in 4 cardinal directions (`N`, `E`, `S`, `W` via `
 ---
 
 ## 🚀 Quick Start (Local Development)
+
+> **Want to play right away?** The game is live at **[airplanes.algophotos.com](https://airplanes.algophotos.com/)** — no setup required.
 
 ### Prerequisites
 
